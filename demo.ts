@@ -16,9 +16,7 @@ export function ResourceManager<T extends Row>({
   rows,
   setRows,
   columns,
-  createItem,
-  onUpsert,
-  onDelete
+  createItem
 }: {
   title: string;
   description: string;
@@ -26,8 +24,6 @@ export function ResourceManager<T extends Row>({
   setRows: React.Dispatch<React.SetStateAction<T[]>>;
   columns: { key: keyof T; label: string }[];
   createItem: () => T;
-  onUpsert?: (row: T) => Promise<unknown> | unknown;
-  onDelete?: (id: string) => Promise<unknown> | unknown;
 }) {
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -48,7 +44,6 @@ export function ResourceManager<T extends Row>({
     try {
       const parsed = JSON.parse(jsonDraft) as T;
       setRows((current) => current.map((row) => (row.id === editingId ? parsed : row)));
-      onUpsert?.(parsed);
       setEditingId(null);
       setJsonDraft("");
     } catch {
@@ -64,11 +59,7 @@ export function ResourceManager<T extends Row>({
             <CardTitle>{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
           </div>
-          <Button onClick={() => {
-            const item = createItem();
-            setRows((current) => [item, ...current]);
-            onUpsert?.(item);
-          }}>
+          <Button onClick={() => setRows((current) => [createItem(), ...current])}>
             <Plus className="h-4 w-4" />
             Add
           </Button>
@@ -110,10 +101,7 @@ export function ResourceManager<T extends Row>({
                         variant="ghost"
                         aria-label="Delete"
                         title="Delete"
-                        onClick={() => {
-                          setRows((current) => current.filter((item) => item.id !== row.id));
-                          onDelete?.(row.id);
-                        }}
+                        onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

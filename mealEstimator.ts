@@ -1,325 +1,211 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Heart, ListChecks, Plus, Search, ShoppingBasket, Sparkles, Utensils } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { coachQuestions } from "@/data/onboarding";
 import { useAppState } from "@/lib/app-state";
-import { todayISO } from "@/lib/date";
-import type { Meal } from "@/types";
-import { includesSearch } from "@/utils/search";
+import { useAuth } from "@/lib/auth-context";
+import { estimateTargets, generateWorkoutPlan } from "@/services/ai/workoutGenerator";
+import type { Profile } from "@/types";
 
-const cuisines = ["all", "Egyptian", "Middle Eastern", "Mediterranean", "International"];
+const steps = [
+  { title: "Body and goal", fields: ["age", "gender", "heightCm", "weightKg", "goal"] },
+  { title: "Training setup", fields: ["experience", "trainingLocation", "equipment", "daysPerWeek", "minutesPerWorkout", "injuries", "preferredTrainingStyle"] },
+  { title: "Food preferences", fields: ["foodAllergies", "dislikedFoods", "favoriteMeals", "preferredCuisine", "budgetLevel", "cookingTime"] }
+];
 
-export function MealPlanner() {
-  const { meals, setMeals, addFoodLog, targets, profile } = useAppState();
-  const [query, setQuery] = useState("");
-  const [cuisine, setCuisine] = useState("all");
-  const [budget, setBudget] = useState("all");
-  const [maxCalories, setMaxCalories] = useState("all");
-  const [minProtein, setMinProtein] = useState("all");
-  const [maxCookingTime, setMaxCookingTime] = useState("all");
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [aiMeals, setAiMeals] = useState<Meal[]>([]);
-  const [aiShoppingList, setAiShoppingList] = useState<string[]>([]);
-  const [aiNote, setAiNote] = useState("");
-  const [generatingMeals, setGeneratingMeals] = useState(false);
-  const [custom, setCustom] = useState({
-    name: "",
-    calories: 400,
-    protein: 30,
-    carbs: 45,
-    fat: 12,
-    ingredients: "",
-    cuisine: "Egyptian"
-  });
+function prettify(value: string) {
+  return value.replaceAll("_", " ");
+}
 
-  const filteredMeals = useMemo(
-    () =>
-      meals.filter((meal) => {
-        const matchesSearch = includesSearch([meal.name, meal.arabicName ?? "", ...meal.aliases, ...meal.tags], query);
-        const matchesCuisine = cuisine === "all" || meal.cuisine === cuisine;
-        const matchesBudget = budget === "all" || meal.budgetLevel === budget;
-        const matchesCalories = maxCalories === "all" || meal.calories <= Number(maxCalories);
-        const matchesProtein = minProtein === "all" || meal.protein >= Number(minProtein);
-        const matchesCooking = maxCookingTime === "all" || meal.cookingTimeMinutes <= Number(maxCookingTime);
-        return matchesSearch && matchesCuisine && matchesBudget && matchesCalories && matchesProtein && matchesCooking;
-      }),
-    [budget, cuisine, maxCalories, maxCookingTime, meals, minProtein, query]
-  );
+export function OnboardingFlow() {
+  const router = useRouter();
+  const { user, setUser } = useAuth();
+  const { profile, setProfile, setWorkoutPlan } = useAppState();
+  const [draft, setDraft] = useState<Profile>({ ...profile, userId: user?.id ?? profile.userId });
+  const [step, setStep] = useState(0);
+  const [generating, setGenerating] = useState(false);
 
-  const builtInSuggestedPlan = useMemo(() => {
-    const highProtein = meals.filter((meal) => meal.protein >= 25).slice(0, 3);
-    const lighter = meals.filter((meal) => meal.calories <= 350).slice(0, 2);
-    return [...highProtein, ...lighter].slice(0, 4);
-  }, [meals]);
+  const visibleQuestions = useMemo(() => coachQuestions.filter((question) => steps[step].fields.includes(question.key)), [step]);
+  const targets = estimateTargets(draft);
+  const generatedPlan = generateWorkoutPlan(draft, user?.id ?? draft.userId);
+  const progress = ((step + 1) / steps.length) * 100;
 
-  const suggestedPlan = aiMeals.length ? aiMeals : builtInSuggestedPlan;
-
-  const shoppingList = useMemo(
-    () => {
-      if (aiShoppingList.length) {
-        return aiShoppingList;
-      }
-
-      return Array.from(
-        new Set(
-          suggestedPlan.flatMap((meal) =>
-            meal.ingredients.map((ingredient) => `${ingredient.amount} ${ingredient.name}`)
-          )
-        )
-      );
-    },
-    [aiShoppingList, suggestedPlan]
-  );
-
-  function addMealToLog(meal: Meal) {
-    addFoodLog({
-      mealName: meal.name,
-      source: "meal_plan",
-      calories: meal.calories,
-      protein: meal.protein,
-      carbs: meal.carbs,
-      fat: meal.fat,
-      notes: meal.arabicName,
-      date: todayISO()
-    });
+  function updateField(key: keyof Profile, value: string | number | string[]) {
+    setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function createMeal(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const id = `custom-${crypto.randomUUID()}`;
-    const meal: Meal = {
-      id,
-      name: custom.name,
-      aliases: [custom.name],
-      cuisine: custom.cuisine as Meal["cuisine"],
-      tags: ["Custom", "Free user meal"],
-      portionSize: "1 serving",
-      calories: Number(custom.calories),
-      protein: Number(custom.protein),
-      carbs: Number(custom.carbs),
-      fat: Number(custom.fat),
-      ingredients: custom.ingredients
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => ({ name: line, amount: "1 portion" })),
-      instructions: ["Prepare using your saved method."],
-      healthierTips: ["Keep oil measured and add protein or vegetables if needed."],
-      budgetLevel: "medium",
-      cookingTimeMinutes: 20
-    };
-    setMeals((current) => [meal, ...current]);
-    setCustom({ name: "", calories: 400, protein: 30, carbs: 45, fat: 12, ingredients: "", cuisine: "Egyptian" });
-  }
-
-  async function generateMealPlan() {
-    setGeneratingMeals(true);
+  async function generateAIWorkoutPlan(savedProfile: Profile) {
     try {
-      const response = await fetch("/api/ai/meal-plan", {
+      const response = await fetch("/api/ai/workout-plan", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ profile, targets, meals })
+        body: JSON.stringify({ profile: savedProfile })
       });
 
       if (!response.ok) {
-        throw new Error("Meal generation failed");
+        throw new Error("Workout generation failed");
       }
 
-      const generated = (await response.json()) as { meals: Meal[]; shoppingList: string[]; note: string };
-      setAiMeals(generated.meals ?? []);
-      setAiShoppingList(generated.shoppingList ?? []);
-      setAiNote(generated.note ?? "");
+      return await response.json();
     } catch {
-      setAiMeals(builtInSuggestedPlan);
-      setAiShoppingList([]);
-      setAiNote("Gemini was unavailable, so this plan uses the built-in Egyptian and Middle Eastern meal database.");
-    } finally {
-      setGeneratingMeals(false);
+      return generateWorkoutPlan(savedProfile, savedProfile.userId);
     }
   }
 
-  return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-      <div className="space-y-6">
-        <Card>
-          <CardContent className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-[1fr_160px_140px_140px_140px_140px]">
-            <label className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search حواوشي, hawawshi, فول..." />
-            </label>
-            <Select value={cuisine} onChange={(event) => setCuisine(event.target.value)} aria-label="Cuisine filter">
-              {cuisines.map((item) => (
-                <option key={item} value={item}>
-                  {item === "all" ? "All cuisines" : item}
-                </option>
-              ))}
-            </Select>
-            <Select value={budget} onChange={(event) => setBudget(event.target.value)} aria-label="Budget filter">
-              <option value="all">All budgets</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </Select>
-            <Select value={maxCalories} onChange={(event) => setMaxCalories(event.target.value)} aria-label="Calories filter">
-              <option value="all">Any calories</option>
-              <option value="350">Under 350</option>
-              <option value="500">Under 500</option>
-              <option value="650">Under 650</option>
-            </Select>
-            <Select value={minProtein} onChange={(event) => setMinProtein(event.target.value)} aria-label="Protein filter">
-              <option value="all">Any protein</option>
-              <option value="20">20g+ protein</option>
-              <option value="30">30g+ protein</option>
-              <option value="40">40g+ protein</option>
-            </Select>
-            <Select value={maxCookingTime} onChange={(event) => setMaxCookingTime(event.target.value)} aria-label="Cooking time filter">
-              <option value="all">Any time</option>
-              <option value="10">10 min</option>
-              <option value="25">25 min</option>
-              <option value="40">40 min</option>
-            </Select>
-          </CardContent>
-        </Card>
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (step < steps.length - 1) {
+      setStep((current) => current + 1);
+      return;
+    }
 
-        {filteredMeals.length ? (
-          <div className="grid gap-5 md:grid-cols-2">
-            {filteredMeals.map((meal, index) => (
-              <motion.div key={meal.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.02 }}>
-                <Card className="h-full">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <CardTitle>{meal.name}</CardTitle>
-                        <CardDescription>{meal.arabicName ?? meal.cuisine}</CardDescription>
-                      </div>
-                      <Button
-                        size="icon"
-                        variant={favorites.includes(meal.id) ? "default" : "ghost"}
-                        aria-label="Favorite meal"
-                        title="Favorite meal"
-                        onClick={() =>
-                          setFavorites((current) => (current.includes(meal.id) ? current.filter((id) => id !== meal.id) : [...current, meal.id]))
-                        }
-                      >
-                        <Heart className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-4 gap-2 text-center text-sm">
-                      {[
-                        ["kcal", meal.calories],
-                        ["P", `${meal.protein}g`],
-                        ["C", `${meal.carbs}g`],
-                        ["F", `${meal.fat}g`]
-                      ].map(([label, value]) => (
-                        <div key={label} className="rounded-md border bg-background/60 p-2">
-                          <p className="font-semibold">{value}</p>
-                          <p className="text-xs text-muted-foreground">{label}</p>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {meal.tags.slice(0, 4).map((tag) => (
-                        <Badge key={tag}>{tag}</Badge>
-                      ))}
-                    </div>
-                    {meal.normalCalories || meal.fitnessCalories ? (
-                      <div className="rounded-md border bg-background/60 p-3 text-sm text-muted-foreground">
-                        <p>Normal version: {meal.normalCalories}</p>
-                        <p>Fitness version: {meal.fitnessCalories}</p>
-                      </div>
-                    ) : null}
-                    <div>
-                      <p className="font-semibold">Healthier prep</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{meal.healthierTips.join(" ")}</p>
-                    </div>
-                    {meal.allergyNotes ? <p className="text-xs text-accent">Allergy note: {meal.allergyNotes}</p> : null}
-                    <Button className="w-full" onClick={() => addMealToLog(meal)}>
-                      <Plus className="h-4 w-4" />
-                      Add to today
-                    </Button>
-                  </CardContent>
-                </Card>
+    const savedProfile = { ...draft, userId: user?.id ?? draft.userId };
+    setGenerating(true);
+    const generatedWorkoutPlan = await generateAIWorkoutPlan(savedProfile);
+    setProfile(savedProfile);
+    setWorkoutPlan(generatedWorkoutPlan);
+    if (user) setUser({ ...user, onboardingComplete: true });
+    setGenerating(false);
+    router.push("/dashboard");
+  }
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+      <Card>
+        <CardHeader>
+          <CardTitle>Coach intake</CardTitle>
+          <CardDescription>Answer once, then refine anytime from Profile Settings.</CardDescription>
+          <Progress value={progress} className="mt-4" />
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.25 }}
+                className="grid gap-4"
+              >
+                <h2 className="text-xl font-semibold">{steps[step].title}</h2>
+                {visibleQuestions.map((question) => {
+                  const key = question.key as keyof Profile;
+                  const value = draft[key];
+                  return (
+                    <label key={question.key} className="grid gap-2 text-sm font-medium">
+                      {question.label}
+                      {question.type === "select" ? (
+                        <Select value={String(value)} onChange={(event) => updateField(key, event.target.value)}>
+                          {("options" in question ? question.options : []).map((option) => (
+                            <option key={option} value={option}>
+                              {prettify(option)}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : question.type === "textarea" ? (
+                        <Textarea value={String(value ?? "")} onChange={(event) => updateField(key, event.target.value)} />
+                      ) : question.type === "tags" ? (
+                        <Input
+                          value={Array.isArray(value) ? value.join(", ") : String(value ?? "")}
+                          onChange={(event) =>
+                            updateField(
+                              key,
+                              event.target.value
+                                .split(",")
+                                .map((item) => item.trim())
+                                .filter(Boolean)
+                            )
+                          }
+                          placeholder="Dumbbells, bands, bench"
+                        />
+                      ) : (
+                        <Input
+                          type={question.type === "number" ? "number" : "text"}
+                          value={String(value ?? "")}
+                          onChange={(event) => updateField(key, question.type === "number" ? Number(event.target.value) : event.target.value)}
+                        />
+                      )}
+                      {"helper" in question && question.helper ? <span className="text-xs text-muted-foreground">{question.helper}</span> : null}
+                    </label>
+                  );
+                })}
               </motion.div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={Utensils} title="No meals found" description="Try searching in Arabic or English, or create a custom meal." />
-        )}
-      </div>
+            </AnimatePresence>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button type="button" variant="ghost" disabled={step === 0 || generating} onClick={() => setStep((current) => current - 1)}>
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
+              <Button type="submit" disabled={generating}>
+                {step === steps.length - 1 ? (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    {generating ? "Generating AI plan..." : "Generate my plan"}
+                  </>
+                ) : (
+                  <>
+                    Next
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       <div className="space-y-6">
         <Card className="border-primary/20">
           <CardHeader>
-            <ListChecks className="mb-3 h-7 w-7 text-primary" />
-            <CardTitle>Generated meal plan</CardTitle>
-            <CardDescription>
-              {aiMeals.length ? "Gemini-generated plan using your profile." : `Simple free suggestion near your ${targets.calories} kcal target.`}
-            </CardDescription>
+            <div className="grid h-11 w-11 place-items-center rounded-md bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <CardTitle>Live plan preview</CardTitle>
+            <CardDescription>Your generated targets update as you answer.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <Button className="w-full" onClick={generateMealPlan} disabled={generatingMeals}>
-              <Sparkles className={`h-4 w-4 ${generatingMeals ? "animate-spin" : ""}`} />
-              {generatingMeals ? "Generating meal plan..." : "Generate with Gemini"}
-            </Button>
-            {aiNote ? <p className="rounded-md border bg-background/60 p-3 text-sm text-muted-foreground">{aiNote}</p> : null}
-            {suggestedPlan.map((meal) => (
-              <div key={meal.id} className="flex items-center justify-between rounded-md border bg-background/60 p-3 text-sm">
-                <div>
-                  <p className="font-medium">{meal.name}</p>
-                  <p className="text-muted-foreground">{meal.protein}g protein</p>
-                </div>
-                <span className="font-semibold">{meal.calories}</span>
-              </div>
-            ))}
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-md border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">Daily calories</p>
+              <p className="mt-1 text-2xl font-bold">{targets.calories}</p>
+            </div>
+            <div className="rounded-md border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">Protein target</p>
+              <p className="mt-1 text-2xl font-bold">{targets.protein}g</p>
+            </div>
+            <div className="rounded-md border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">Workout split</p>
+              <p className="mt-1 text-xl font-bold">{generatedPlan.split}</p>
+            </div>
+            <div className="rounded-md border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">Plan days</p>
+              <p className="mt-1 text-xl font-bold">{generatedPlan.days.length} days/week</p>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <ShoppingBasket className="mb-3 h-7 w-7 text-secondary" />
-            <CardTitle>Shopping list</CardTitle>
+            <CardTitle>Suggested meal direction</CardTitle>
+            <CardDescription>Based on cuisine, budget, and cooking time.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {shoppingList.slice(0, 10).map((item) => (
-              <div key={item} className="rounded-md border bg-background/60 p-3 text-sm">
-                {item}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Create custom meal</CardTitle>
-            <CardDescription>Save your own meal and use it in logs.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-3" onSubmit={createMeal}>
-              <Input value={custom.name} onChange={(event) => setCustom((current) => ({ ...current, name: event.target.value }))} placeholder="Meal name" required />
-              <div className="grid grid-cols-2 gap-3">
-                <Input type="number" value={custom.calories} onChange={(event) => setCustom((current) => ({ ...current, calories: Number(event.target.value) }))} placeholder="Calories" />
-                <Input type="number" value={custom.protein} onChange={(event) => setCustom((current) => ({ ...current, protein: Number(event.target.value) }))} placeholder="Protein" />
-                <Input type="number" value={custom.carbs} onChange={(event) => setCustom((current) => ({ ...current, carbs: Number(event.target.value) }))} placeholder="Carbs" />
-                <Input type="number" value={custom.fat} onChange={(event) => setCustom((current) => ({ ...current, fat: Number(event.target.value) }))} placeholder="Fat" />
-              </div>
-              <Textarea value={custom.ingredients} onChange={(event) => setCustom((current) => ({ ...current, ingredients: event.target.value }))} placeholder="One ingredient per line" />
-              <Button className="w-full" type="submit">
-                <Plus className="h-4 w-4" />
-                Save meal
-              </Button>
-            </form>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Start with a high-protein Egyptian base: ful with eggs, cottage cheese, grilled chicken and rice, lentil soup, tuna plate, or lighter hawawshi.
+            </p>
+            <p>Allergy notes and disliked foods are saved to the profile so meal generation can avoid unsafe suggestions later.</p>
           </CardContent>
         </Card>
       </div>

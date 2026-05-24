@@ -12,16 +12,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (loading) return;
-    if (!user) {
+    if (!loading && !user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
-    if (!user.onboardingComplete && pathname !== "/onboarding") {
-      router.replace("/onboarding");
-    }
-    if (user.onboardingComplete && pathname === "/onboarding") {
-      router.replace("/dashboard");
     }
   }, [loading, pathname, router, user]);
 

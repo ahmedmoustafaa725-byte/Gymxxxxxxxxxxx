@@ -1,46 +1,101 @@
-import { Activity, Bot, Dumbbell, Library, LineChart, Salad, Settings, Sparkles } from "lucide-react";
-import { Footer } from "@/components/marketing/footer";
-import { MarketingNav } from "@/components/marketing/marketing-nav";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-const items = [
-  ["Personalized workout plans", Dumbbell, "Goal, experience, location, equipment, schedule, injuries, and time-aware programming."],
-  ["Today's workout dashboard", Activity, "Automatic daily workout or recovery guidance when the plan calls for rest."],
-  ["Exercise video library", Library, "Searchable exercise records with instructions, mistakes, alternatives, source, and license notes."],
-  ["Egyptian meal planner", Salad, "Arabic/English searchable Middle Eastern meals with fitness versions and healthier preparation tips."],
-  ["AI food chatbot", Bot, "Natural-language calorie logging in English, Arabic, and Egyptian Arabic slang."],
-  ["Calorie and macro tracker", LineChart, "Daily targets, macro progress, weekly averages, repeated meals, and copy-yesterday flows."],
-  ["Smart recommendations", Sparkles, "Rule-based adjustments for weight stalls, low protein, missed workouts, or training difficulty."],
-  ["Admin content tools", Settings, "Manage exercises, meals, users, workout templates, and AI prompt templates."]
-] as const;
+:root {
+  --background: 210 24% 97%;
+  --foreground: 222 42% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 42% 8%;
+  --muted: 214 26% 92%;
+  --muted-foreground: 217 16% 42%;
+  --border: 216 21% 86%;
+  --input: 216 21% 86%;
+  --primary: 161 83% 39%;
+  --primary-foreground: 160 100% 97%;
+  --secondary: 219 78% 57%;
+  --secondary-foreground: 220 100% 98%;
+  --accent: 28 94% 56%;
+  --accent-foreground: 24 100% 8%;
+  --destructive: 0 74% 57%;
+  --destructive-foreground: 0 0% 100%;
+}
 
-export default function FeaturesPage() {
-  return (
-    <>
-      <MarketingNav />
-      <main className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="font-semibold text-primary">Free platform tools</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-normal sm:text-5xl">Everything inside NileFit AI is available for free.</h1>
-          <p className="mt-5 text-lg text-muted-foreground">
-            No pricing page, no paid plan comparison, and no feature locks. The MVP is designed as a launchable foundation for a free fitness product.
-          </p>
-        </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map(([title, Icon, copy]) => (
-            <Card key={title}>
-              <CardHeader>
-                <Icon className="mb-3 h-7 w-7 text-primary" />
-                <CardTitle>{title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm leading-6 text-muted-foreground">{copy}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </>
+.dark {
+  --background: 222 39% 5%;
+  --foreground: 210 36% 96%;
+  --card: 222 34% 8%;
+  --card-foreground: 210 36% 96%;
+  --muted: 222 24% 14%;
+  --muted-foreground: 215 16% 70%;
+  --border: 221 24% 17%;
+  --input: 221 24% 17%;
+  --primary: 158 80% 46%;
+  --primary-foreground: 160 100% 7%;
+  --secondary: 214 86% 61%;
+  --secondary-foreground: 220 100% 98%;
+  --accent: 29 95% 58%;
+  --accent-foreground: 24 100% 8%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 0%, hsl(var(--primary) / 0.14), transparent 26rem),
+    radial-gradient(circle at 88% 8%, hsl(var(--secondary) / 0.14), transparent 24rem),
+    hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.32);
+}
+
+.glass-panel {
+  background: hsl(var(--card) / 0.78);
+  border: 1px solid hsl(var(--border) / 0.9);
+  box-shadow: 0 18px 60px hsl(222 44% 6% / 0.12);
+  backdrop-filter: blur(22px);
+}
+
+.dark .glass-panel {
+  background: hsl(var(--card) / 0.72);
+  box-shadow: 0 18px 70px hsl(0 0% 0% / 0.3);
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(hsl(var(--border) / 0.42) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--border) / 0.42) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
+}
+
+.focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.4) transparent;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)),
+    hsl(var(--muted-foreground) / 0.16),
+    hsl(var(--muted))
   );
+  background-size: 200% 100%;
 }

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AdminGuard } from "@/components/admin/admin-guard";
 import { ResourceManager } from "@/components/admin/resource-manager";
 import { aiPromptTemplates } from "@/data/ai-prompts";
+import { demoUser } from "@/data/demo";
 import { exercises } from "@/data/exercises";
 import { defaultProfile } from "@/data/onboarding";
 import { useAppState } from "@/lib/app-state";
 import { generateWorkoutPlan } from "@/services/ai/workoutGenerator";
-import { deleteAdminSetting, deleteExercise, deleteMeal, listAdminSettings, listExercises, listUsers, upsertAdminSetting, upsertExercise, upsertMeal } from "@/services/database/repository";
 import type { AdminSetting, Exercise, Meal, User, WorkoutPlan } from "@/types";
 
 type TemplateRow = {
@@ -22,9 +22,6 @@ type TemplateRow = {
 
 export function ManageExercises() {
   const [rows, setRows] = useState<Exercise[]>(exercises);
-  useEffect(() => {
-    listExercises().then(setRows).catch(console.error);
-  }, []);
   return (
     <AdminGuard>
       <ResourceManager
@@ -39,8 +36,6 @@ export function ManageExercises() {
           { key: "difficulty", label: "Difficulty" },
           { key: "videoSource", label: "Video source" }
         ]}
-        onUpsert={upsertExercise}
-        onDelete={deleteExercise}
         createItem={() => ({
           id: `exercise-${crypto.randomUUID()}`,
           name: "New Exercise",
@@ -76,8 +71,6 @@ export function ManageMeals() {
           { key: "calories", label: "Calories" },
           { key: "protein", label: "Protein" }
         ]}
-        onUpsert={upsertMeal}
-        onDelete={deleteMeal}
         createItem={() => ({
           id: `meal-${crypto.randomUUID()}`,
           name: "New Meal",
@@ -102,10 +95,10 @@ export function ManageMeals() {
 }
 
 export function ManageUsers() {
-  const [rows, setRows] = useState<User[]>([]);
-  useEffect(() => {
-    listUsers().then(setRows).catch(console.error);
-  }, []);
+  const [rows, setRows] = useState<User[]>([
+    demoUser,
+    { id: "user-2", email: "athlete@nilefit.app", name: "Free Athlete", role: "user", onboardingComplete: true }
+  ]);
   return (
     <AdminGuard>
       <ResourceManager
@@ -171,9 +164,6 @@ export function ManageWorkoutTemplates() {
 
 export function ManageAIPrompts() {
   const [rows, setRows] = useState<AdminSetting[]>(aiPromptTemplates);
-  useEffect(() => {
-    listAdminSettings().then((settings) => settings.length && setRows(settings)).catch(console.error);
-  }, []);
   return (
     <AdminGuard>
       <ResourceManager
@@ -186,8 +176,6 @@ export function ManageAIPrompts() {
           { key: "category", label: "Category" },
           { key: "value", label: "Prompt" }
         ]}
-        onUpsert={upsertAdminSetting}
-        onDelete={deleteAdminSetting}
         createItem={() => ({
           id: `prompt-${crypto.randomUUID()}`,
           key: "new_prompt",

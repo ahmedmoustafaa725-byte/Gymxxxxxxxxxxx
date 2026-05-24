@@ -1,13 +1,11 @@
-import { AuthForm } from "@/components/auth/auth-form";
-import { MarketingNav } from "@/components/marketing/marketing-nav";
+"use client";
 
-export default function RegisterPage() {
+import { motion } from "framer-motion";
+
+export default function Template({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <MarketingNav />
-      <main className="grid min-h-[calc(100vh-4rem)] place-items-center px-4 py-12">
-        <AuthForm mode="register" />
-      </main>
-    </>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
+      {children}
+    </motion.div>
   );
 }
