@@ -19,6 +19,11 @@ export const exerciseVideoProviders: ExerciseVideoProvider[] = [
     licenseGuidance: "wger content has per-entry Creative Commons metadata; preserve attribution and share-alike obligations."
   },
   {
+    name: "YouTube embeds/search",
+    description: "Credential-free embed or search links for technique videos when the creator allows playback on YouTube.",
+    licenseGuidance: "Prefer official embed URLs or search links. Do not download or re-host YouTube videos."
+  },
+  {
     name: "Manual verified URL",
     description: "Admin-added video URLs for clips you own, commission, or can legally reuse.",
     licenseGuidance: "Only add clips with explicit commercial/product reuse rights."
