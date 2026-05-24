@@ -49,15 +49,18 @@ export function TodayWorkout() {
   }
 
   function updateExercise(exerciseId: string, patch: Partial<WorkoutSetLog>) {
-    setLogs((current) => ({
-      ...current,
-      [exerciseId]: {
-        exerciseId,
-        completed: false,
-        ...current[exerciseId],
-        ...patch
-      }
-    }));
+    setLogs((current) => {
+      const existing = current[exerciseId];
+      return {
+        ...current,
+        [exerciseId]: {
+          ...existing,
+          ...patch,
+          exerciseId,
+          completed: patch.completed ?? existing?.completed ?? false
+        }
+      };
+    });
   }
 
   function saveSession() {
