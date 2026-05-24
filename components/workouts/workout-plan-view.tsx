@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,30 @@ const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 
 export function WorkoutPlanView() {
   const { workoutPlan, profile, setWorkoutPlan } = useAppState();
+  const [generating, setGenerating] = useState(false);
+
+  async function regeneratePlan() {
+    setGenerating(true);
+    try {
+      const response = await fetch("/api/ai/workout-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ profile })
+      });
+
+      if (!response.ok) {
+        throw new Error("Workout generation failed");
+      }
+
+      setWorkoutPlan(await response.json());
+    } catch {
+      setWorkoutPlan(generateWorkoutPlan(profile, profile.userId));
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -28,9 +53,9 @@ export function WorkoutPlanView() {
               Generated from your profile for {profile.goal.replaceAll("_", " ")} and {profile.minutesPerWorkout} minute sessions.
             </p>
           </div>
-          <Button onClick={() => setWorkoutPlan(generateWorkoutPlan(profile, profile.userId))}>
-            <RefreshCw className="h-4 w-4" />
-            Regenerate
+          <Button onClick={regeneratePlan} disabled={generating}>
+            <RefreshCw className={`h-4 w-4 ${generating ? "animate-spin" : ""}`} />
+            {generating ? "Generating with Gemini..." : "Regenerate with Gemini"}
           </Button>
         </CardContent>
       </Card>
