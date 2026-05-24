@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Heart, ListChecks, Plus, Search, ShoppingBasket, Utensils } from "lucide-react";
+import { Heart, ListChecks, Plus, Search, ShoppingBasket, Sparkles, Utensils } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { includesSearch } from "@/utils/search";
 const cuisines = ["all", "Egyptian", "Middle Eastern", "Mediterranean", "International"];
 
 export function MealPlanner() {
-  const { meals, setMeals, addFoodLog, targets } = useAppState();
+  const { meals, setMeals, addFoodLog, targets, profile } = useAppState();
   const [query, setQuery] = useState("");
   const [cuisine, setCuisine] = useState("all");
   const [budget, setBudget] = useState("all");
@@ -26,6 +26,10 @@ export function MealPlanner() {
   const [minProtein, setMinProtein] = useState("all");
   const [maxCookingTime, setMaxCookingTime] = useState("all");
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [aiMeals, setAiMeals] = useState<Meal[]>([]);
+  const [aiShoppingList, setAiShoppingList] = useState<string[]>([]);
+  const [aiNote, setAiNote] = useState("");
+  const [generatingMeals, setGeneratingMeals] = useState(false);
   const [custom, setCustom] = useState({
     name: "",
     calories: 400,
@@ -50,22 +54,29 @@ export function MealPlanner() {
     [budget, cuisine, maxCalories, maxCookingTime, meals, minProtein, query]
   );
 
-  const suggestedPlan = useMemo(() => {
+  const builtInSuggestedPlan = useMemo(() => {
     const highProtein = meals.filter((meal) => meal.protein >= 25).slice(0, 3);
     const lighter = meals.filter((meal) => meal.calories <= 350).slice(0, 2);
     return [...highProtein, ...lighter].slice(0, 4);
   }, [meals]);
 
+  const suggestedPlan = aiMeals.length ? aiMeals : builtInSuggestedPlan;
+
   const shoppingList = useMemo(
-    () =>
-      Array.from(
+    () => {
+      if (aiShoppingList.length) {
+        return aiShoppingList;
+      }
+
+      return Array.from(
         new Set(
           suggestedPlan.flatMap((meal) =>
             meal.ingredients.map((ingredient) => `${ingredient.amount} ${ingredient.name}`)
           )
         )
-      ),
-    [suggestedPlan]
+      );
+    },
+    [aiShoppingList, suggestedPlan]
   );
 
   function addMealToLog(meal: Meal) {
@@ -107,6 +118,34 @@ export function MealPlanner() {
     };
     setMeals((current) => [meal, ...current]);
     setCustom({ name: "", calories: 400, protein: 30, carbs: 45, fat: 12, ingredients: "", cuisine: "Egyptian" });
+  }
+
+  async function generateMealPlan() {
+    setGeneratingMeals(true);
+    try {
+      const response = await fetch("/api/ai/meal-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ profile, targets, meals })
+      });
+
+      if (!response.ok) {
+        throw new Error("Meal generation failed");
+      }
+
+      const generated = (await response.json()) as { meals: Meal[]; shoppingList: string[]; note: string };
+      setAiMeals(generated.meals ?? []);
+      setAiShoppingList(generated.shoppingList ?? []);
+      setAiNote(generated.note ?? "");
+    } catch {
+      setAiMeals(builtInSuggestedPlan);
+      setAiShoppingList([]);
+      setAiNote("Gemini was unavailable, so this plan uses the built-in Egyptian and Middle Eastern meal database.");
+    } finally {
+      setGeneratingMeals(false);
+    }
   }
 
   return (
@@ -225,9 +264,16 @@ export function MealPlanner() {
           <CardHeader>
             <ListChecks className="mb-3 h-7 w-7 text-primary" />
             <CardTitle>Generated meal plan</CardTitle>
-            <CardDescription>Simple free suggestion near your {targets.calories} kcal target.</CardDescription>
+            <CardDescription>
+              {aiMeals.length ? "Gemini-generated plan using your profile." : `Simple free suggestion near your ${targets.calories} kcal target.`}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            <Button className="w-full" onClick={generateMealPlan} disabled={generatingMeals}>
+              <Sparkles className={`h-4 w-4 ${generatingMeals ? "animate-spin" : ""}`} />
+              {generatingMeals ? "Generating meal plan..." : "Generate with Gemini"}
+            </Button>
+            {aiNote ? <p className="rounded-md border bg-background/60 p-3 text-sm text-muted-foreground">{aiNote}</p> : null}
             {suggestedPlan.map((meal) => (
               <div key={meal.id} className="flex items-center justify-between rounded-md border bg-background/60 p-3 text-sm">
                 <div>
