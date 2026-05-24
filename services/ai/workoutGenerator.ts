@@ -63,23 +63,23 @@ export function generateWorkoutPlan(profile: Profile, userId = profile.userId): 
   const days: WorkoutDay[] =
     profile.daysPerWeek <= 3
       ? [
-          makeDay("full-body-a", "Full Body A", "Squat, push, pull", 0, minutes, homeOnly ? ["push-up", "goblet-squat", "dumbbell-row", "plank"] : ["goblet-squat", "bench-press", "lat-pulldown", "romanian-deadlift"]),
-          makeDay("full-body-b", "Full Body B", "Hinge, shoulders, core", 2, minutes, homeOnly ? ["romanian-deadlift", "shoulder-press", "push-up", "walking"] : ["romanian-deadlift", "shoulder-press", "dumbbell-row", "plank"]),
-          makeDay("full-body-c", "Full Body C", "Volume and conditioning", 4, minutes, homeOnly ? ["goblet-squat", "push-up", "burpee", "plank"] : ["bench-press", "goblet-squat", "dumbbell-row", "burpee"])
+          makeDay("full-body-a", "Full Body A", "Squat, push, pull", 0, minutes, homeOnly ? ["bodyweight-squat", "push-up", "dumbbell-row", "plank"] : ["goblet-squat", "bench-press", "lat-pulldown", "romanian-deadlift"]),
+          makeDay("full-body-b", "Full Body B", "Hinge, shoulders, core", 2, minutes, homeOnly ? ["romanian-deadlift", "shoulder-press", "push-up", "walking"] : ["romanian-deadlift", "shoulder-press", "seated-cable-row", "dead-bug"]),
+          makeDay("full-body-c", "Full Body C", "Volume and conditioning", 4, minutes, homeOnly ? ["walking-lunge", "push-up", "mountain-climber", "plank"] : ["incline-dumbbell-press", "leg-press", "dumbbell-row", "burpee"])
         ]
       : profile.daysPerWeek === 4
         ? [
-            makeDay("upper-a", "Upper A", "Chest and back strength", 0, minutes, ["bench-press", "dumbbell-row", "shoulder-press", "lat-pulldown"]),
-            makeDay("lower-a", "Lower A", "Squat and posterior chain", 1, minutes, ["goblet-squat", "romanian-deadlift", "walking", "plank"]),
-            makeDay("upper-b", "Upper B", "Shoulders and pulling", 3, minutes, ["shoulder-press", "lat-pulldown", "push-up", "dumbbell-row"]),
-            makeDay("lower-b", "Lower B", "Leg volume and conditioning", 5, minutes, ["romanian-deadlift", "goblet-squat", "burpee", "plank"])
+            makeDay("upper-a", "Upper A", "Chest and back strength", 0, minutes, ["bench-press", "dumbbell-row", "shoulder-press", "lat-pulldown", "triceps-pushdown"]),
+            makeDay("lower-a", "Lower A", "Squat and posterior chain", 1, minutes, ["goblet-squat", "romanian-deadlift", "leg-press", "plank"]),
+            makeDay("upper-b", "Upper B", "Shoulders and pulling", 3, minutes, ["incline-dumbbell-press", "pull-up", "lateral-raise", "seated-cable-row", "biceps-curl"]),
+            makeDay("lower-b", "Lower B", "Leg volume and conditioning", 5, minutes, ["hip-thrust", "walking-lunge", "bodyweight-squat", "dead-bug"])
           ]
         : [
-            makeDay("push", "Push Day", "Chest, shoulders, triceps", 0, minutes, ["bench-press", "shoulder-press", "push-up"]),
-            makeDay("pull", "Pull Day", "Back and biceps", 1, minutes, ["lat-pulldown", "dumbbell-row", "romanian-deadlift"]),
-            makeDay("legs", "Leg Day", "Quads, hamstrings, core", 2, minutes, ["goblet-squat", "romanian-deadlift", "walking", "plank"]),
-            makeDay("upper-volume", "Upper Volume", "Technique and pump", 4, minutes, ["push-up", "dumbbell-row", "shoulder-press", "lat-pulldown"]),
-            makeDay("conditioning", "Conditioning", "Fat-loss engine", 5, Math.min(minutes, 35), ["burpee", "walking", "plank"])
+            makeDay("push", "Push Day", "Chest, shoulders, triceps", 0, minutes, ["bench-press", "incline-dumbbell-press", "shoulder-press", "lateral-raise", "triceps-pushdown"]),
+            makeDay("pull", "Pull Day", "Back and biceps", 1, minutes, ["lat-pulldown", "dumbbell-row", "seated-cable-row", "pull-up", "biceps-curl"]),
+            makeDay("legs", "Leg Day", "Quads, hamstrings, core", 2, minutes, ["goblet-squat", "leg-press", "romanian-deadlift", "hip-thrust", "leg-raise"]),
+            makeDay("upper-volume", "Upper Volume", "Technique and pump", 4, minutes, ["push-up", "dumbbell-row", "shoulder-press", "lat-pulldown", "triceps-pushdown"]),
+            makeDay("conditioning", "Conditioning", "Fat-loss engine", 5, Math.min(minutes, 35), ["burpee", "mountain-climber", "walking", "plank"])
           ];
 
   return {
