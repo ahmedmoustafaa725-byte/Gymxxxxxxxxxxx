@@ -49,7 +49,7 @@ export function ManageExercises() {
           instructions: ["Add instructions"],
           commonMistakes: ["Add mistake"],
           alternatives: ["Add alternative"]
-        })}
+        } satisfies Exercise)}
       />
     </AdminGuard>
   );
@@ -112,7 +112,13 @@ export function ManageUsers() {
           { key: "role", label: "Role" },
           { key: "onboardingComplete", label: "Onboarded" }
         ]}
-        createItem={() => ({ id: `user-${crypto.randomUUID()}`, name: "New User", email: "new@nilefit.app", role: "user", onboardingComplete: false })}
+        createItem={() => ({
+          id: `user-${crypto.randomUUID()}`,
+          name: "New User",
+          email: "new@nilefit.app",
+          role: "user",
+          onboardingComplete: false
+        } satisfies User)}
       />
     </AdminGuard>
   );
@@ -175,7 +181,7 @@ export function ManageAIPrompts() {
           key: "new_prompt",
           value: "Write prompt instructions here.",
           category: "ai_prompt"
-        })}
+        } satisfies AdminSetting)}
       />
     </AdminGuard>
   );
