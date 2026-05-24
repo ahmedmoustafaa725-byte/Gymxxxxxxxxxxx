@@ -15,6 +15,7 @@ import type { Profile } from "@/types";
 export function ProfileSettings() {
   const { profile, setProfile, targets, setWorkoutPlan } = useAppState();
   const [draft, setDraft] = useState(profile);
+  const [generating, setGenerating] = useState(false);
   const preview = estimateTargets(draft);
   const saved = preview.calories === targets.calories && preview.protein === targets.protein;
 
@@ -22,10 +23,33 @@ export function ProfileSettings() {
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function generateAIWorkoutPlan(savedProfile: Profile) {
+    try {
+      const response = await fetch("/api/ai/workout-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ profile: savedProfile })
+      });
+
+      if (!response.ok) {
+        throw new Error("Workout generation failed");
+      }
+
+      return await response.json();
+    } catch {
+      return generateWorkoutPlan(savedProfile, savedProfile.userId);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setGenerating(true);
+    const generatedPlan = await generateAIWorkoutPlan(draft);
     setProfile(draft);
-    setWorkoutPlan(generateWorkoutPlan(draft, draft.userId));
+    setWorkoutPlan(generatedPlan);
+    setGenerating(false);
   }
 
   return (
@@ -119,9 +143,9 @@ export function ProfileSettings() {
               />
             </label>
             <div className="md:col-span-2">
-              <Button type="submit">
+              <Button type="submit" disabled={generating}>
                 <Save className="h-4 w-4" />
-                Save and regenerate plan
+                {generating ? "Saving and generating..." : "Save and regenerate plan"}
               </Button>
             </div>
           </form>
