@@ -53,7 +53,12 @@ export type Exercise = {
   difficulty: Difficulty;
   videoUrl: string;
   thumbnail: string;
-  videoSource: "Wikimedia Commons" | "Seed placeholder" | "wger compatible";
+  videoSource: "Wikimedia Commons" | "Seed placeholder" | "wger compatible" | "YouTube Embed";
+  videoLinks?: Array<{
+    title: string;
+    url: string;
+    source: "Wikimedia Commons" | "YouTube" | "wger" | "Manual";
+  }>;
   licenseNote: string;
   instructions: string[];
   commonMistakes: string[];
