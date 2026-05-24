@@ -32,6 +32,7 @@ export function OnboardingFlow() {
   const { profile, setProfile, setWorkoutPlan } = useAppState();
   const [draft, setDraft] = useState<Profile>({ ...profile, userId: user?.id ?? profile.userId });
   const [step, setStep] = useState(0);
+  const [generating, setGenerating] = useState(false);
 
   const visibleQuestions = useMemo(() => coachQuestions.filter((question) => steps[step].fields.includes(question.key)), [step]);
   const targets = estimateTargets(draft);
@@ -42,7 +43,27 @@ export function OnboardingFlow() {
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function generateAIWorkoutPlan(savedProfile: Profile) {
+    try {
+      const response = await fetch("/api/ai/workout-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ profile: savedProfile })
+      });
+
+      if (!response.ok) {
+        throw new Error("Workout generation failed");
+      }
+
+      return await response.json();
+    } catch {
+      return generateWorkoutPlan(savedProfile, savedProfile.userId);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step < steps.length - 1) {
       setStep((current) => current + 1);
@@ -50,9 +71,12 @@ export function OnboardingFlow() {
     }
 
     const savedProfile = { ...draft, userId: user?.id ?? draft.userId };
+    setGenerating(true);
+    const generatedWorkoutPlan = await generateAIWorkoutPlan(savedProfile);
     setProfile(savedProfile);
-    setWorkoutPlan(generateWorkoutPlan(savedProfile, savedProfile.userId));
+    setWorkoutPlan(generatedWorkoutPlan);
     if (user) setUser({ ...user, onboardingComplete: true });
+    setGenerating(false);
     router.push("/dashboard");
   }
 
@@ -121,15 +145,15 @@ export function OnboardingFlow() {
             </AnimatePresence>
 
             <div className="flex items-center justify-between pt-2">
-              <Button type="button" variant="ghost" disabled={step === 0} onClick={() => setStep((current) => current - 1)}>
+              <Button type="button" variant="ghost" disabled={step === 0 || generating} onClick={() => setStep((current) => current - 1)}>
                 <ArrowLeft className="h-4 w-4" />
                 Back
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={generating}>
                 {step === steps.length - 1 ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    Generate my plan
+                    {generating ? "Generating AI plan..." : "Generate my plan"}
                   </>
                 ) : (
                   <>
