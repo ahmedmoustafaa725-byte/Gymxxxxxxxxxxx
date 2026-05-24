@@ -48,6 +48,8 @@ export function TodayWorkout() {
     );
   }
 
+  const activeWorkout = workout;
+
   function updateExercise(exerciseId: string, patch: Partial<WorkoutSetLog>) {
     setLogs((current) => {
       const existing = current[exerciseId];
@@ -68,7 +70,7 @@ export function TodayWorkout() {
       {
         id: `session-${crypto.randomUUID()}`,
         userId: profile.userId,
-        workoutDayId: workout.id,
+        workoutDayId: activeWorkout.id,
         date: today,
         difficultyRating: Number(difficulty),
         notes,
@@ -84,9 +86,9 @@ export function TodayWorkout() {
         <Card className="border-primary/20">
           <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <CardTitle>{workout.title}</CardTitle>
+              <CardTitle>{activeWorkout.title}</CardTitle>
               <CardDescription>
-                {workout.focus} - {workout.estimatedMinutes} minutes - {completedCount}/{workout.exercises.length} completed
+                {activeWorkout.focus} - {activeWorkout.estimatedMinutes} minutes - {completedCount}/{activeWorkout.exercises.length} completed
               </CardDescription>
             </div>
             <Button variant={shortMode ? "secondary" : "outline"} onClick={() => setShortMode((value) => !value)}>
@@ -95,7 +97,7 @@ export function TodayWorkout() {
           </CardHeader>
         </Card>
 
-        {workout.exercises.map((exercise, index) => {
+        {activeWorkout.exercises.map((exercise, index) => {
           const log = logs[exercise.exerciseId];
           return (
             <motion.div key={exercise.exerciseId} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
