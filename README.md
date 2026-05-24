@@ -92,7 +92,7 @@ http://localhost:3000
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 AI_PROVIDER=gemini
-AI_MODEL=gemini-2.0-flash
+AI_MODEL=gemini-3.5-flash
 GEMINI_API_KEY=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_USE_MOCK_AUTH=true
@@ -146,7 +146,7 @@ app/api/ai/meal-plan/route.ts
 To enable Gemini on Netlify:
 
 1. Add `AI_PROVIDER=gemini`.
-2. Add `AI_MODEL=gemini-2.0-flash`.
+2. Add `AI_MODEL=gemini-3.5-flash`.
 3. Add `GEMINI_API_KEY` from Google AI Studio.
 4. Redeploy on Netlify.
 
