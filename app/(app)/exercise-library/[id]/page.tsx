@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageShell } from "@/components/ui/page-shell";
 
+function isYoutubeEmbed(url: string) {
+  return url.includes("youtube.com/embed/");
+}
+
 export default async function ExerciseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const exercise = exercises.find((item) => item.id === id);
@@ -29,7 +33,17 @@ export default async function ExerciseDetailPage({ params }: { params: Promise<{
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
           <div className="aspect-video bg-black">
-            <video className="h-full w-full" controls poster={exercise.thumbnail} src={exercise.videoUrl} />
+            {isYoutubeEmbed(exercise.videoUrl) ? (
+              <iframe
+                className="h-full w-full"
+                src={exercise.videoUrl}
+                title={`${exercise.name} video`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : (
+              <video className="h-full w-full" controls poster={exercise.thumbnail} src={exercise.videoUrl} />
+            )}
           </div>
           <CardHeader>
             <div className="flex flex-wrap gap-2">
@@ -87,9 +101,22 @@ export default async function ExerciseDetailPage({ params }: { params: Promise<{
               <Button asChild variant="outline" className="w-full">
                 <a href={exercise.videoUrl} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-4 w-4" />
-                  Open source file
+                  Open primary video
                 </a>
               </Button>
+              {exercise.videoLinks?.length ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold">More training videos</p>
+                  {exercise.videoLinks.map((link) => (
+                    <Button key={`${link.source}-${link.url}`} asChild variant="outline" className="w-full justify-start">
+                      <a href={link.url} target="_blank" rel="noreferrer">
+                        <ExternalLink className="h-4 w-4" />
+                        {link.title}
+                      </a>
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
               <div className="space-y-2">
                 {exerciseVideoProviders.map((provider) => (
                   <div key={provider.name} className="rounded-md border bg-background/60 p-3 text-xs text-muted-foreground">
