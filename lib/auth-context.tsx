@@ -17,9 +17,11 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const storageKey = "nilefit:user";
+const adminEmails = ["ahmeedmostafaa@hotmail.com"];
 
 function roleFromEmail(email: string): Role {
-  return email.toLowerCase().includes("admin") ? "admin" : "user";
+  const normalized = email.toLowerCase();
+  return normalized.includes("admin") || adminEmails.includes(normalized) ? "admin" : "user";
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -39,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             id: sessionUser.id,
             email: sessionUser.email ?? "",
             name: sessionUser.user_metadata.name ?? sessionUser.email?.split("@")[0] ?? "Athlete",
-            role: (sessionUser.user_metadata.role as Role) ?? "user",
+            role: roleFromEmail(sessionUser.email ?? "") === "admin" ? "admin" : (sessionUser.user_metadata.role as Role) ?? "user",
             onboardingComplete: Boolean(sessionUser.user_metadata.onboardingComplete)
           });
         }
@@ -77,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             id: sessionUser.id,
             email: sessionUser.email ?? email,
             name: sessionUser.user_metadata.name ?? email.split("@")[0],
-            role: (sessionUser.user_metadata.role as Role) ?? "user",
+            role: roleFromEmail(sessionUser.email ?? email) === "admin" ? "admin" : (sessionUser.user_metadata.role as Role) ?? "user",
             onboardingComplete: Boolean(sessionUser.user_metadata.onboardingComplete)
           });
         } else {
