@@ -48,6 +48,7 @@ export function FoodChatbot() {
     }
   ]);
   const [pendingLog, setPendingLog] = useState<Omit<FoodLog, "id" | "userId" | "date" | "source"> | null>(null);
+  const [isThinking, setIsThinking] = useState(false);
 
   const todayTotals = useMemo(() => {
     const today = todayISO();
@@ -56,10 +57,31 @@ export function FoodChatbot() {
       .reduce((sum, log) => ({ calories: sum.calories + log.calories, protein: sum.protein + log.protein }), { calories: 0, protein: 0 });
   }, [foodLogs]);
 
+  async function parseWithGemini(text: string) {
+    try {
+      const response = await fetch("/api/ai/food-parser", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: text })
+      });
+
+      if (!response.ok) {
+        throw new Error("Food parser failed");
+      }
+
+      return (await response.json()) as Awaited<ReturnType<typeof parseFoodMessage>>;
+    } catch {
+      return parseFoodMessage(text);
+    }
+  }
+
   async function sendMessage(text = input) {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isThinking) return;
     setInput("");
+    setIsThinking(true);
 
     const userMessage: ChatMessage = {
       id: `msg-${crypto.randomUUID()}`,
@@ -69,7 +91,7 @@ export function FoodChatbot() {
     };
 
     setMessages((current) => [...current, userMessage]);
-    const parsed = await parseFoodMessage(trimmed);
+    const parsed = await parseWithGemini(trimmed);
     const assistantMessage: ChatMessage = {
       id: `msg-${crypto.randomUUID()}`,
       role: "assistant",
@@ -88,6 +110,7 @@ export function FoodChatbot() {
     };
     setPendingLog(assistantMessage.parsedFoodLog ?? null);
     setMessages((current) => [...current, assistantMessage]);
+    setIsThinking(false);
   }
 
   function confirmPendingLog() {
@@ -120,7 +143,7 @@ export function FoodChatbot() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle>AI Food Chatbot</CardTitle>
-              <CardDescription>Mock AI parser now, OpenAI-ready service layer later.</CardDescription>
+              <CardDescription>Gemini-powered parser with built-in fallback if the AI key is missing.</CardDescription>
             </div>
             <Badge className="border-secondary/20 bg-secondary/10 text-secondary">English + عربي + slang</Badge>
           </div>
@@ -174,8 +197,8 @@ export function FoodChatbot() {
           ) : null}
 
           <form className="flex gap-2" onSubmit={submit}>
-            <Input value={input} onChange={(event) => setInput(event.target.value)} placeholder="اكتب أكلت إيه... or type what you ate" />
-            <Button size="icon" aria-label="Send food message">
+            <Input value={input} onChange={(event) => setInput(event.target.value)} placeholder="اكتب أكلت إيه... or type what you ate" disabled={isThinking} />
+            <Button size="icon" aria-label="Send food message" disabled={isThinking}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
